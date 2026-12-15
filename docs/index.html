@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<title>DPRsnap &mdash; daily progress report app for construction sites &middot; Open MSME</title>
+<meta name="description" content="Free offline app for small builders and PMCs: one daily progress report with manpower by trade, equipment, work by block, materials received, weather and geotagged photos, printed to PDF for the client. Append-only, hash-chained, and every report filed late says so on its face.">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="DPRsnap &mdash; daily progress report app for construction sites">
+<meta property="og:description" content="The DPR is the only contemporaneous record of what happened on site. This app stamps the recording time from the device, keeps the asserted report date separate, and marks a late report as late on the report itself.">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<script src="assets/theme-init.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="./">
+      <span class="dot"></span>
+      <b>Open MSME</b>
+      <span class="tag">daily progress report</span>
+    </a>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" data-themer type="button">Theme</button>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <div class="eyebrow">Construction &middot; India + Philippines</div>
+      <h1>DPRsnap &mdash; the daily progress report, filed on the day</h1>
+      <p class="lede">Manpower by trade, equipment, work by block, materials received, weather and geotagged photographs &mdash; one form at the end of the shift, printed to PDF for the client. The register is append-only and hash-chained, and a report written days later says so on its own face, because that is the difference between evidence and a story.</p>
+      <div class="who">
+        <span class="pill">Small builders, PMCs and project owners</span>
+        <span class="pill reg">On-device only</span>
+        <span class="pill reg">No account, no network calls</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <section class="card">
+      <div class="prose">
+        <h2>The problem it is for</h2>
+        <p>Owners and project managers get site reports that are inconsistent, late, or not written at all. Then the job runs over, somebody claims an extension of time, and there is nothing contemporaneous to argue from. The DPR is often the <em>only</em> day-by-day record a small contractor has, and the moment it matters is years after it was written.</p>
+        <p>That makes a DPR a piece of evidence, and it is the reason this app behaves the way it does.</p>
+
+        <h2>Contemporaneity, made structural</h2>
+        <p>Every report carries <strong>two dates, kept apart and labelled</strong>:</p>
+        <ul>
+          <li>the <strong>report date</strong> &mdash; the calendar day the preparer says the report is about. Asserted by the user.</li>
+          <li>the <strong>recording time</strong> &mdash; taken from the device clock inside the save path at the moment the report is filed. It cannot be typed in, and there is nowhere in the app to put one: the draft the screens build has no field for it.</li>
+        </ul>
+        <p>A report dated in the future is refused outright. A report recorded on a <strong>later</strong> calendar day than its report date is accepted &mdash; sometimes filing late is the only honest option &mdash; but it is marked <strong>FILED LATE, with the number of days</strong>, in the app, in the findings, and in a banner at the top of the printed report the client receives. A reader deciding an extension-of-time claim can see at a glance which reports were written on the day and which were assembled afterwards.</p>
+
+        <h2>Nothing recorded is not a day with no work</h2>
+        <p>This is the distinction the whole data model is built around. &ldquo;No manpower was recorded&rdquo; and &ldquo;no workers were on site&rdquo; are <em>opposite claims</em> in a delay dispute, and an empty table cannot tell them apart. So every section &mdash; manpower, equipment, work done, materials &mdash; is one of three things, and says which:</p>
+        <ul>
+          <li><strong>NOT RECORDED</strong> &mdash; the report makes no statement. Printed in those words, with the sentence &ldquo;it is <em>not</em> a record that there was none&rdquo;.</li>
+          <li><strong>NIL</strong> &mdash; the preparer states there was none on site, and gives a reason. This is the evidence a weather or access claim rests on.</li>
+          <li><strong>Recorded</strong> &mdash; the lines are below.</li>
+        </ul>
+        <p>A report where every section is blank is flagged as <strong>severe</strong>: &ldquo;this report records nothing &mdash; it is NOT a record that there was no work, it is a record that nobody filled the report in&rdquo;.</p>
+
+        <h2>Append-only, and tamper-evident for real</h2>
+        <p>A filed report is never edited and never deleted. A mistake is corrected by filing a <strong>new report that names the one it replaces and says what was wrong</strong>; both stay in the register, and the superseded one is marked as superseded rather than removed. The app refuses a second report for a day that does not name the one it supersedes.</p>
+        <p>Each report stores the <code>sha256</code> of the report before it, and its own <code>sha256</code> over a length-prefixed canonical form that includes that link, the two dates, every line, and a digest of every photograph &mdash; so the chain covers the pictures, not just the words. A verify operation re-walks the whole chain and <strong>names the entry where it breaks</strong>, and says whether it broke because an entry was altered or because one was removed, inserted or moved. The canonical form carries a version tag (<code>dprsnap-dpr-v1</code>), and each entry is always re-hashed under its own version, so adding a field in a later release will not make every chain filed before it verify as broken.</p>
+
+        <div class="note">
+          <p><strong>What the chain does not catch, said plainly.</strong> Deleting reports from the <strong>end</strong> of the register leaves a chain that verifies perfectly, because nothing inside the register records how long it ought to be. The defence has to live outside the register: every printed report carries the register&rsquo;s head hash and entry count at the moment it was printed, and settings produces a one-page <strong>register receipt</strong> to send the client regularly. Once the client holds the count and the head hash, a register that is later shorter, or that hashes differently against a date in it, is visibly not the same register.</p>
+          <p>The chain also proves <strong>nothing about authorship</strong> &mdash; there is no key and no signature, so anyone with the app and the device could build a fresh register with a consistent chain &mdash; and nothing about <strong>truth</strong>. An intact chain over a report that lies is an intact chain over a lie. It protects the record, not the facts.</p>
+        </div>
+
+        <h2>Output as a PDF, without a PDF library</h2>
+        <p>The app writes one self-contained HTML page laid out for A4 &mdash; page box, margins, table rows that may not split across a page break, repeating table headers, photographs that cannot grow wider than the text &mdash; and hands it to you. Open it and press Print, then choose Save as PDF. The page fetches nothing: no stylesheet, no font, no script, and the photographs are embedded in it, so it looks the same on a laptop with no network and can be filed as it is.</p>
+        <p>There is no PDF package in this app, by design: a second renderer is a second thing to keep in step with the first, and the browser already prints better than a bundled library.</p>
+
+        <h2>Weather is observed, never fetched</h2>
+        <p>The condition, the rainfall and the hours of work lost are all entered by the person on site. This app makes <strong>no network calls at all</strong> &mdash; no weather service, no map tile, no geocoder, no time server &mdash; and the report says so where the weather is printed. That is not only a privacy position: the weather a contract argues about is the weather at the work face, attested by the preparer, not a reading from a station twenty kilometres away.</p>
+
+        <h2>What a geotag actually is</h2>
+        <p>A photograph can carry the position the device reported when it was taken. The printed report describes it exactly as that: <em>a geotag records where the device claimed to be. It is not proof that the work shown in the photograph happened at that place</em>, and a device can be wrong about its own position or be made to report a false one. The accuracy figure the device reported is printed next to the coordinates, so a poor fix looks like a poor fix. A photograph with no position shows <strong>none recorded</strong> and the reason &mdash; no position is ever filled in from somewhere else.</p>
+
+        <h2>Checks it runs on every report</h2>
+        <p>Every finding below appears in the app <em>and</em> on the printed page the client gets. A caveat the client cannot see is a caveat that gets argued about later.</p>
+        <table>
+          <thead><tr><th>Check</th><th>What it says</th></tr></thead>
+          <tbody>
+            <tr><td>Filed late</td><td>Recorded <em>n</em> days after the report date; not a contemporaneous record of that day</td></tr>
+            <tr><td>Recording time before the report date</td><td>Impossible through the app, so the register was altered outside it or the device clock was wrong</td></tr>
+            <tr><td>Records nothing</td><td>Every section blank &mdash; not a record of a day with no work</td></tr>
+            <tr><td>Manpower not recorded</td><td>Does not say how many were on site, and does not say that none were</td></tr>
+            <tr><td>Nil day with no reason</td><td>The hardest kind of day to justify later</td></tr>
+            <tr><td>Head count does not reconcile</td><td>Gate figure and the sum of the trades, both printed as entered, with the difference named</td></tr>
+            <tr><td>Every trade recorded as zero</td><td>Use an explicit nil return with a reason instead &mdash; the two read differently</td></tr>
+            <tr><td>Work recorded against no scope item</td><td>Cannot be priced or measured against the contract</td></tr>
+            <tr><td>Work against a scope item since removed</td><td>The reference is kept as it was filed</td></tr>
+            <tr><td>Material with a quantity but no unit</td><td>A bare number cannot be reconciled against a challan; no unit has been guessed</td></tr>
+            <tr><td>Photographs with no position</td><td>How many, and that nothing has been filled in for them</td></tr>
+            <tr><td>Superseded, or two unlinked reports for one day</td><td>Which report stands, and whether the register was altered outside the app</td></tr>
+          </tbody>
+        </table>
+
+        <h2>Build &amp; run</h2>
+        <p>Flutter 3.44 or newer with Dart 3.12. The repository builds for the web as it stands; <code>flutter create --platforms=android,ios .</code> adds the phone targets.</p>
+<pre><code>git clone https://github.com/sreenivas-sadhu-prabhakara/dprsnap-daily-progress-report.git
+cd dprsnap-daily-progress-report
+
+flutter pub get
+flutter run -d chrome          # or a connected phone
+
+flutter test                  # the register, the chain, the printed report
+flutter analyze
+dart format --output=none --set-exit-if-changed .
+
+flutter build web --release</code></pre>
+        <p>The app asks for the camera the first time you add a photograph, and for the position the first time it tries to geotag one. Refuse either and the app keeps working: photographs are optional, and a photograph with no position is recorded as a photograph with no position.</p>
+
+        <h2>Where the register is, and who can read it</h2>
+        <p>One JSON document in the device&rsquo;s own app storage, photographs included &mdash; the app&rsquo;s private <code>shared_prefs</code> on Android, <code>NSUserDefaults</code> inside the app container on iOS, <code>localStorage</code> for the origin in the browser profile on the web. Nothing else, nowhere else, and nothing is sent anywhere.</p>
+        <p>Anyone who can unlock the device and open the app can read all of it, including every photograph of every worker and every position the device recorded, and so can anyone holding a full backup of the device. No part of the register is copied into a filename: an export is named after the tool and its kind, and a printed report after its position in the register.</p>
+        <p>Because the register lives on one device and nowhere else, there is <strong>no automatic backup</strong>. Settings has a CSV summary and a full JSON backup, and you have to remember to take them.</p>
+      </div>
+
+      <h2>Features</h2>
+      <div class="featgrid">
+        <div class="feat">
+          <h3>Two dates, never conflated</h3>
+          <p>The day the report is about, asserted by the preparer. The moment it was filed, taken from the device clock inside the save path. Both printed, both labelled.</p>
+        </div>
+        <div class="feat">
+          <h3>Filed late, said out loud</h3>
+          <p>A report recorded after its own day is marked late, with the number of days, in a banner on the report the client gets.</p>
+        </div>
+        <div class="feat">
+          <h3>Nil is not blank</h3>
+          <p>Every section says whether it is unrecorded or an explicit nil return with a reason. An all-blank report is flagged as recording nothing.</p>
+        </div>
+        <div class="feat">
+          <h3>A real hash chain</h3>
+          <p>sha256 over a version-tagged canonical form, photograph digests included. Verify re-walks it and names the entry that breaks, and why.</p>
+        </div>
+        <div class="feat">
+          <h3>Append-only corrections</h3>
+          <p>No edit, no delete. A correction is a new report naming the one it replaces; both stay, and the superseded one is marked.</p>
+        </div>
+        <div class="feat">
+          <h3>Manpower that reconciles</h3>
+          <p>Trades add up; the gate figure sits beside them. A difference is named on the report and neither figure is adjusted.</p>
+        </div>
+        <div class="feat">
+          <h3>Print-ready A4</h3>
+          <p>One self-contained HTML page with the print rules in it. No PDF library, no network, no row split across a page break.</p>
+        </div>
+        <div class="feat">
+          <h3>Nothing is fetched</h3>
+          <p>Weather is typed in. Positions come from the device sensor. No weather service, no map, no geocoder, no server, no account.</p>
+        </div>
+      </div>
+
+      <div class="note">
+        <p><strong>What this tool does not do.</strong> It records what the preparer says happened. It is <strong>not a measurement, a valuation, a certificate, or a determination of any claim</strong>, and it does not make anyone compliant with any contract. The DPR supports delay and extension-of-time claims as evidence; whether a claim succeeds is a matter for the contract and the people deciding it.</p>
+        <p>There is <strong>no cloud sync and no backend</strong>. The register lives on one device, two people cannot keep it at once, and registers cannot be merged. There is no automatic backup: if the device is lost, wiped or reset, the register goes with it, and the manual CSV and JSON exports are the only copies.</p>
+        <p>The recording time is <strong>only as right as the device&rsquo;s clock</strong>. There is no time server behind it, because there are no network calls at all. A device with a wrong clock produces a report with a wrong recording time, and the chain will faithfully protect it.</p>
+        <p>The hash chain <strong>cannot detect reports deleted from the end</strong> of the register, proves nothing about who wrote it, and proves nothing about whether what it says is true. See the section above for what to do about the first of those.</p>
+        <p>Quantities are held as exact integers with the unit attached, to three decimal places. A quantity entered with more precision than that is refused rather than rounded, and a quantity entered with no unit is printed as <code>(NO UNIT)</code> rather than given one.</p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME &middot; open-source tool for MSMEs in India &amp; the Philippines &middot; MIT</span>
+    <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+</body>
+</html>
